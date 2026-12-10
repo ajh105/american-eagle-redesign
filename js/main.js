@@ -61,6 +61,7 @@
     document.title = AE.views.title(state) + " | American Eagle Redesign Prototype";
 
     announceNotice();
+    syncPdpSticky();
 
     if (routeChanged) {
       window.scrollTo(0, 0);
@@ -80,9 +81,21 @@
     }
   }
 
+  /** M2 (S2): keep the purchase panel in view. A panel taller than the window sticks by its
+   *  bottom edge, so the delivery choice, status line and button stay visible while images scroll. */
+  function syncPdpSticky() {
+    var panel = document.querySelector('#main[data-state="S2"] .buy-panel');
+    if (!panel) return;
+    var top = Math.min(16, window.innerHeight - panel.offsetHeight - 16);
+    panel.style.setProperty("--pdp-sticky-top", top + "px");
+  }
+  window.addEventListener("resize", syncPdpSticky);
+  document.addEventListener("toggle", syncPdpSticky, true);
+
   /** Read new notices through the persistent polite live region. */
   function announceNotice() {
-    var text = state.notice ? state.notice.text : (state.route === "S6" && state.recovery.message) || null;
+    var status = state.route === "S2" ? document.getElementById("selection-summary") : null;
+    var text = state.notice ? state.notice.text : (state.route === "S6" && state.recovery.message) || (status && status.textContent) || null;
     if (text && text !== lastAnnounced) {
       var live = document.getElementById("live-region");
       live.textContent = "";

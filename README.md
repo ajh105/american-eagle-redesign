@@ -7,6 +7,7 @@ This is a class prototype. It is not affiliated with or endorsed by American Eag
 - **Working prototype:** the Vercel production URL for this repository (see "Hosting" below)
 - **Visual direction:** [`docs/VISUAL_DIRECTION.md`](docs/VISUAL_DIRECTION.md) (measured ae.com styles and what stays redesigned)
 - **Specification:** [`AE_PROTOTYPE_CONTEXT.md`](AE_PROTOTYPE_CONTEXT.md) (authoritative)
+- **Final version:** git tag `v2.0-final` (Milestone 2 revision of S2; see the decision log in `AE_PROTOTYPE_CONTEXT.md`).
 - **Pre-test version:** git tag `v1.0-pretest` (created on the tested production build). The version is tracked in Git and this
   README only; it is not shown in the interface. Milestone 2 revisions go on a new branch or version; the tag is never moved.
 

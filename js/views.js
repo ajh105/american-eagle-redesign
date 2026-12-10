@@ -285,18 +285,24 @@
     // Length (depends on size; unavailable options stay visible, disabled, with a reason)
     var lengthNote = state.notice && state.notice.field === "length" && state.notice.route === "S2"
       ? '<p class="inline-note" id="length-note">' + icon("info") + esc(state.notice.text) + "</p>" : "";
+    var unavailable = d.size ? AE.LENGTHS.filter(function (len) { return !AE.isLengthAvailable(d.size, len); }) : [];
+    var reasonText = unavailable.length ? unavailable.join(" and ") + " not available in size " + d.size : "";
     var lengthGroup = '<fieldset class="opt-group' + (errs.length ? " has-error" : "") + '"' + (errs.length ? ' aria-describedby="err-length"' : "") + ">" +
       '<legend class="opt-legend">Length' + (d.length ? ': <span class="chosen">' + esc(d.length) + "</span>" : "") + "</legend>" +
       (d.size ? "" : '<p class="opt-hint" id="length-hint">Choose a size first to see which lengths are available.</p>') +
       lengthNote +
-      '<div class="length-grid">' + AE.LENGTHS.map(function (len) {
+      '<div class="length-row">' + AE.LENGTHS.map(function (len) {
         var available = d.size && AE.isLengthAvailable(d.size, len);
         var unavailableForSize = d.size && !available;
-        return '<span class="chip' + (unavailableForSize ? " chip-unavailable" : "") + '"><input type="radio" name="length" id="' + lengthId(len) + '" value="' + len + '" data-change="length"' +
+        var reason = unavailableForSize ? len + " not available in size " + d.size : "";
+        return '<span class="chip' + (unavailableForSize ? " chip-unavailable" : "") + '"' + (reason ? ' title="' + esc(reason) + '"' : "") + ">" +
+          '<input type="radio" name="length" id="' + lengthId(len) + '" value="' + len + '" data-change="length"' +
           (len === d.length ? " checked" : "") + (!available ? " disabled" : "") + (errs.length ? ' aria-invalid="true"' : "") +
-          (!d.size ? ' aria-describedby="length-hint"' : "") + ">" +
-          '<label for="' + lengthId(len) + '"><span class="len-name">' + esc(len) + "</span>" + (unavailableForSize ? '<span class="len-reason"> (not available in size ' + esc(d.size) + ")</span>" : "") + "</label></span>";
-      }).join("") + "</div>" + fieldError("err-length", errs.length) + "</fieldset>";
+          (reason ? ' aria-label="' + esc(reason) + '" aria-describedby="length-reason"' : (!d.size ? ' aria-describedby="length-hint"' : "")) + ">" +
+          '<label for="' + lengthId(len) + '"><span class="len-name">' + esc(len) + "</span></label></span>";
+      }).join("") + "</div>" +
+      (reasonText ? '<p class="length-reason" id="length-reason">' + esc(reasonText) + "</p>" : "") +
+      fieldError("err-length", errs.length) + "</fieldset>";
 
     // Quantity stepper
     var qtyGroup = '<div class="opt-group qty-group"><span class="opt-legend" id="draft-qty-label">Quantity</span>' +
@@ -311,9 +317,9 @@
       '<legend class="opt-legend">How do you want to get it?</legend>' +
       '<div class="method-options">' +
       '<label class="method-option" for="method-pickup"><input type="radio" name="method" id="method-pickup" value="pickup" data-change="method"' + (d.method === "pickup" ? " checked" : "") + (errs.method ? ' aria-invalid="true"' : "") + ">" +
-      icon("store", "method-icon") + '<span><span class="method-title">Store Pickup</span><span class="method-desc">Free · Choose a nearby store and see its pickup date</span></span></label>' +
+      icon("store", "method-icon") + '<span><span class="method-title">Store Pickup</span><span class="method-desc">Free · Choose a store next</span></span></label>' +
       '<label class="method-option" for="method-ship"><input type="radio" name="method" id="method-ship" value="ship" data-change="method"' + (d.method === "ship" ? " checked" : "") + (errs.method ? ' aria-invalid="true"' : "") + ">" +
-      icon("truck", "method-icon") + '<span><span class="method-title">Ship to Me</span><span class="method-desc">Free standard shipping · Arrives by ' + esc(AE.SHIP_ESTIMATE) + "</span></span></label>" +
+      icon("truck", "method-icon") + '<span><span class="method-title">Ship to Me</span><span class="method-desc">Free · Arrives ' + esc(AE.SHIP_ESTIMATE) + "</span></span></label>" +
       "</div>" + fieldError("err-method", errs.method) + "</fieldset>";
 
     var replaceNotice = !editing && state.bag
@@ -321,8 +327,17 @@
     var editNotice = editing
       ? '<div class="notice notice-info">' + icon("info") + "<p>You’re editing the item in your Shopping Bag. Your delivery choice won’t change.</p></div>" : "";
 
-    var parts = [esc(col.name), d.size && d.length ? esc(d.size + " " + d.length) : (d.size ? "Size " + esc(d.size) + " · Select a length" : "Select a size"), "Qty " + d.qty];
-    if (!editing) parts.push(d.method === "pickup" ? "Store Pickup" : d.method === "ship" ? "Ship to Me" : "Select delivery");
+    // M2 status line: what is still needed, or the full selection plus the next step.
+    var needFit = !d.size && !d.length ? "a size and length" : !d.size ? "a size" : !d.length ? "a length" : "";
+    var needMethod = !editing && !d.method;
+    var statusText, statusDone = !needFit && !needMethod;
+    if (!statusDone) {
+      statusText = "Still needed: choose " + (needFit && needMethod ? needFit + ", then Store Pickup or Ship to Me" : needFit || "Store Pickup or Ship to Me");
+    } else {
+      var parts = [col.name, d.size + " " + d.length, "Qty " + d.qty];
+      if (!editing) parts.push(d.method === "pickup" ? "Store Pickup" : "Ship to Me");
+      statusText = parts.join(" · ") + ". Next: " + (editing ? "update item" : d.method === "pickup" ? "choose a store" : "add to bag") + ".";
+    }
     var btnLabel = editing ? "Update item" : d.method === "pickup" ? "Choose a store" : "Add to bag";
 
     var secondary = editing
@@ -337,15 +352,15 @@
     return '<section class="pdp wrap" data-state="S2" aria-labelledby="h1">' + crumbs +
       '<div class="pdp-grid">' + gallery +
       '<form class="buy-panel" data-form="product" novalidate>' +
-      '<p class="tile-flag pdp-flag">' + esc(p.fit) + "</p>" +
+      '<p class="tile-flag pdp-flag">' + esc(p.fit) + (p.style ? ' <span class="pdp-style">· Style ' + esc(p.style) + "</span>" : "") + "</p>" +
       '<h1 id="h1" class="pdp-title">' + esc(p.name) + "</h1>" +
-      (p.style ? '<p class="pdp-style">Style ' + esc(p.style) + "</p>" : "") +
-      '<div class="pdp-row"><span class="row-label">Price:</span><div class="row-body pdp-price">' +
+      '<div class="pdp-row price-row"><span class="row-label">Price:</span><div class="row-body pdp-price">' +
       '<span class="price-now">Now ' + AE.money(price.sale) + '</span> <span class="price-orig"><span class="visually-hidden">Original price </span>' + AE.money(price.orig) + '</span> <span class="save-badge inline">Save ' + AE.savePercent(d.productId, d.colorId) + "%</span></div></div>" +
       colorGroup + editNotice +
-      '<div class="pdp-controls">' + sizeGroup + lengthGroup + qtyGroup + methodGroup + "</div>" +
+      '<div class="pdp-controls">' + sizeGroup + lengthGroup + methodGroup + qtyGroup + "</div>" +
       replaceNotice +
-      '<p class="selection-summary" id="selection-summary" aria-live="polite"><span class="label">Your selection</span><strong>' + parts.join(" · ") + "</strong></p>" +
+      '<p class="selection-summary status-line' + (statusDone ? " is-done" : " is-needed") + '" id="selection-summary" aria-live="polite">' +
+      icon(statusDone ? "check" : "info") + "<span>" + esc(statusText) + "</span></p>" +
       '<button type="submit" class="btn btn-dark btn-block btn-lg" id="primary-action" data-action="submitProduct">' + icon("bag") + btnLabel + "</button>" +
       secondary +
       '<details class="pdp-details"><summary>The Details</summary><ul>' + p.details.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +

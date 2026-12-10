@@ -285,6 +285,22 @@ Commit and tag the finished build **`v1.0-pretest`** (or keep a duplicate deploy
 - Bag holds a single line item; adding another item replaces it.
 - Wireflow redrawn (`american_eagle_wireflow_v2`) with no crossings or label collisions.
 
+### Milestone 2 revision: S2 only (v2.0-final)
+
+- Evidence: P1 1:30–1:42, P2 1:39–1:54 and P3 1:10–1:41 scrolled past Size and Length to reach Store Pickup / Ship to Me;
+  P3 reached the bottom ("That's it?") before noticing the delivery choice. The old "Select delivery" summary sat below the fold.
+- Length is one row of five equal buttons; unavailable lengths stay visible and disabled, with the reason in the accessible
+  name, a tooltip and one line under the row (e.g. "X-Short not available in size 10").
+- "How do you want to get it?" sits directly under Length, before Quantity, as two compact options; still nothing preselected.
+- A status line directly above the main button (aria-live="polite") says what is still needed, or the selection plus the next
+  step ("… · Store Pickup. Next: choose a store."). Button labels are unchanged.
+- On desktop the purchase panel is sticky; when it is taller than the window it sticks by its bottom edge so the delivery
+  choice, status line and button stay in view while the gallery scrolls.
+- Measured with size and length chosen, no scrolling, 100% zoom: at 1440×900 the delivery choice, status line and button are all
+  visible (button bottom 899 px). At 1366×768 the delivery choice is visible (bottom 751 px) but the status line and button
+  are 131 px below the fold; closing that gap would need smaller text or a smaller global header, which were out of scope.
+- Footer shows the version tag `v2.0-final`. No other state, data, price, image or recovery logic changed.
+
 ### Final UI polish (approved)
 
 - Development labels removed from the interface: no "Screen S#" or version text in the footer. The version lives in the

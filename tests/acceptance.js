@@ -198,7 +198,11 @@ async function test(num, name, page, fn) {
     assert.ok(await p.isDisabled("#len-long"), "Length disabled until size chosen");
     await p.click('label[for="size-10"]');
     assert.ok(await p.isDisabled("#len-x-short"));
-    assert.strictEqual((await text(p, 'label[for="len-x-short"]')).trim(), "X-Short (not available in size 10)");
+    // M2: one row of lengths; the reason is in the accessible name, a tooltip and one line under the row.
+    assert.strictEqual((await text(p, 'label[for="len-x-short"]')).trim(), "X-Short");
+    assert.strictEqual(await p.getAttribute("#len-x-short", "aria-label"), "X-Short not available in size 10");
+    assert.strictEqual(await p.getAttribute('.chip:has(#len-x-short)', "title"), "X-Short not available in size 10");
+    assert.strictEqual((await text(p, "#length-reason")).trim(), "X-Short not available in size 10");
     for (const l of ["short", "regular", "long", "x-long"]) assert.ok(!(await p.isDisabled("#len-" + l)), l + " enabled");
     await p.click('label[for="size-18"]');
     assert.ok(await p.isDisabled("#len-short"), "18 Short disabled");
@@ -587,6 +591,39 @@ async function test(num, name, page, fn) {
     assert.strictEqual(await p.getAttribute("#header-bag", "aria-label"), "Shopping bag, 0 items");
   });
 
+
+  await test(16, "M2 S2: delivery choice under Length, live status line, visible at 1440x900", page, async (p) => {
+    await search(p, "baggy wide-leg");
+    await p.click("#card-c3");
+    await expectState(p, "S2");
+    // Order: Size, Length, delivery choice, Quantity; status line directly above the button
+    const order = await p.evaluate(() => ["#size-options", ".length-row", "#method-pickup", "#draft-qty", "#selection-summary", "#primary-action"]
+      .map((s) => document.querySelector(s).getBoundingClientRect().top));
+    for (let i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1], "control order " + i);
+    assert.ok(!(await p.isChecked("#method-pickup")) && !(await p.isChecked("#method-ship")), "no delivery preselected");
+    assert.strictEqual(await p.getAttribute("#selection-summary", "aria-live"), "polite");
+    await p.click('label[for="size-10"]');
+    await p.click('label[for="len-long"]');
+    assert.strictEqual((await text(p, "#selection-summary")).trim(), "Still needed: choose Store Pickup or Ship to Me");
+    // Goal check at 1440x900, no scrolling: delivery choice, status line and button all in view
+    const vp = p.viewportSize();
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.evaluate(() => scrollTo(0, 0));
+    const bottoms = await p.evaluate(() => ["#method-ship", "#selection-summary", "#primary-action"].map((s) => {
+      const e = s === "#method-ship" ? document.querySelector(s).closest("fieldset") : document.querySelector(s);
+      return e.getBoundingClientRect().bottom; }));
+    assert.ok(Math.max(...bottoms) <= 900, "visible at 1440x900: " + bottoms.join(","));
+    await p.setViewportSize(vp);
+    await p.click('label[for="method-pickup"]');
+    assert.strictEqual((await text(p, "#selection-summary")).trim(), "Medium Bright Indigo · 10 Long · Qty 1 · Store Pickup. Next: choose a store.");
+    assert.strictEqual((await text(p, "#primary-action")).trim(), "Choose a store");
+    await p.click('label[for="method-ship"]');
+    assert.ok((await text(p, "#selection-summary")).includes("Ship to Me. Next: add to bag."));
+    assert.strictEqual((await text(p, "#primary-action")).trim(), "Add to bag");
+    // Panel stays in view while the gallery scrolls (desktop)
+    assert.strictEqual(await p.$eval(".buy-panel", (e) => getComputedStyle(e).position), "sticky");
+    assert.ok((await text(p, ".site-footer")).includes("v2.0-final"));
+  });
   // Console errors across the whole run
   if (!ONLY) {
     const ok = consoleErrors.length === 0;

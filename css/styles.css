@@ -570,3 +570,56 @@ fieldset.pdp-row .row-body { margin-left: 78px; }
 /* Count is in the title (as on ae.com); keep the status line for screen readers and focus only. */
 .results-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .results-layout { margin-top: 22px; }
+
+/* ---- Milestone 2 revision: S2 product details only ----
+ * Evidence: all three participants scrolled past Size and Length to find the delivery choice.
+ * Delivery choice sits directly under Length, the status line sits on the button, and the
+ * panel stays in view. Text sizes are unchanged; size/length targets stay at least 40px. */
+.pdp .breadcrumb ol { padding: 8px 0; }
+.pdp-flag .pdp-style { display: inline; font-size: 11px; color: var(--gray); font-weight: 400; margin: 0; }
+.pdp .pdp-row { margin-top: 10px; padding: 10px 0; }
+.pdp .pdp-row + .pdp-row { margin-top: 0; }
+.pdp fieldset.pdp-row .row-body { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.pdp .swatch-name { margin-top: 0; }
+.pdp .pdp-controls { padding-top: 12px; }
+.pdp .pdp-controls .opt-group { margin-bottom: 14px; }
+.pdp .opt-legend { margin-bottom: 6px; }
+.pdp .size-grid .chip label { min-height: 40px; }
+
+.length-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.length-row .chip label { min-height: 40px; padding: 4px 2px; white-space: nowrap; }
+.length-row .chip-unavailable label { text-decoration: line-through; }
+.length-reason { font-size: 12px; color: var(--gray); margin: 6px 0 0; }
+
+.pdp .method-options { grid-template-columns: 1fr 1fr; gap: 8px; }
+.pdp .method-option { padding: 10px 12px; gap: 10px; align-items: flex-start; }
+.pdp .method-option:has(input:checked) { padding: 10px 12px; }
+.pdp .method-option input { margin-top: 2px; }
+.pdp .method-icon { width: 20px; height: 20px; margin-top: 1px; }
+.pdp .method-desc { white-space: nowrap; }
+
+.pdp .qty-group .stepper { height: 40px; }
+
+.status-line { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 10px; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: var(--demi); line-height: 18px; }
+.status-line .icon { width: 18px; height: 18px; flex: none; }
+.status-line.is-needed { background: #fdf0f0; color: #8a0b10; }
+.status-line.is-needed .icon { color: var(--deal-red); }
+.status-line.is-done { background: var(--line-faint); color: var(--ink); }
+.status-line.is-done .icon { color: var(--green); }
+
+/* Panel stays in view while the gallery scrolls (desktop). main.js sets `top` so a panel taller
+ * than the window sticks by its bottom edge, keeping the delivery choice, status and button visible. */
+@media (min-width: 901px) {
+  .pdp .buy-panel { position: sticky; top: var(--pdp-sticky-top, 16px); align-self: start; }
+}
+@media (max-width: 600px) {
+  .length-row { gap: 4px; }
+  .pdp .method-options { grid-template-columns: 1fr; }
+}
+/* M2 (S2): tighter vertical rhythm so delivery choice, status and button fit higher (text unchanged). */
+@media (min-width: 1181px) { .pdp .pdp-grid { grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; } }
+.pdp .pdp-row.price-row { border-top: none; padding: 6px 0 4px; margin-top: 4px; }
+.pdp .pdp-controls { padding-top: 10px; }
+.pdp .pdp-controls .opt-group { margin-bottom: 10px; }
+.pdp .opt-legend { margin-bottom: 5px; }
+.pdp .status-line { margin: 0 0 8px; padding: 6px 12px; }
